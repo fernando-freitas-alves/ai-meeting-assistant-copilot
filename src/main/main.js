@@ -9,9 +9,6 @@
 
 const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, desktopCapturer } = require('electron');
 const path = require('path');
-const { Meet } = require('./meet');
-const { CodexEngine } = require('./codex');
-const meet = new Meet();
 
 // Anything that kills startup must leave a trace. A silent failure here shows
 // up to the user as "the app opens but there are no windows", with nothing to
@@ -32,10 +29,11 @@ process.on('unhandledRejection', (e) => logFatal('unhandledRejection', e));
 const store = require('./store');
 const { AudioBridge, resolvePython, SETUP_HINT } = require('./bridge');
 const wincap = require('./win-capture');
+const { Meet } = require('./meet');
 const sharewatch = require('./sharewatch');
 const { Companion } = require('./companion');
 const { Brain, clarifyBrief, summariseTranscript } = require('./brain');
-const { codexStatus } = require('./codex');
+const { codexStatus, CodexEngine } = require('./codex');
 const ai = require('./ai');
 const { TurnBuffer } = require('./turnbuffer');
 
@@ -60,6 +58,7 @@ const OPACITY_MAX = 0.97;
 const clampOpacity = (v) => Math.min(OPACITY_MAX, Math.max(OPACITY_MIN, Number(v) || 0.92));
 
 let overlay = null;
+const meet = new Meet();
 let dashboard = null;
 let bridge = null;
 let brain = null;
