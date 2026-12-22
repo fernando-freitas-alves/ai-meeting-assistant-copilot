@@ -9,6 +9,9 @@
 
 const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, desktopCapturer } = require('electron');
 const path = require('path');
+const { Meet } = require('./meet');
+const { CodexEngine } = require('./codex');
+const meet = new Meet();
 
 // Anything that kills startup must leave a trace. A silent failure here shows
 // up to the user as "the app opens but there are no windows", with nothing to
@@ -364,6 +367,7 @@ function collectTerms(brief) {
 
 async function stopListening() {
   listening = false;
+  meet.clear();
   themBuffer.reset();
   if (bridge) { await bridge.stop(); bridge = null; }
   if (brain) { await brain.stop(); brain = null; }
@@ -380,6 +384,7 @@ function publicState() {
   return {
     listening,
     meetingId: meeting?.id || null,
+    canReadMeet: process.platform === 'darwin' && listening && brain?.provider === 'codex' && !brain.mock,
     title: meeting?.brief?.title || '',
     devices: bridge?.devices || {},
     brainReady: !!brain?.ready,
@@ -686,6 +691,22 @@ function registerIpc() {
     return settings;
   });
 
+  async function meetAction(event, action) {
+    if (process.platform !== 'darwin' || !dashboard || event.sender !== dashboard.webContents ||
+        !listening || brain?.provider !== 'codex' || brain.mock) {
+      return { error: 'Start a meeting with ChatGPT selected first.' };
+    }
+    try { return { result: await action() }; }
+    catch (e) {
+      if (e.code === 12) return { error: 'Allow Screen Recording in System Settings.' };
+      if (e.code === 13) return { error: 'Meet window changed. Refresh the list.' };
+      return { error: 'Could not read Meet. Check setup, permissions and ChatGPT sign-in.' };
+    }
+  }
+
+  ipcMain.handle('meet:list', e => meetAction(e, () => meet.list()));
+  ipcMain.handle('meet:analyze', (e, key) =>
+    meetAction(e, () => meet.analyze(key, new CodexEngine(settings.brain))));
   ipcMain.handle('meeting:list', () => store.listMeetings());
   ipcMain.handle('meeting:get', (_e, id) => store.getMeeting(id));
   ipcMain.handle('meeting:create', () => store.createMeeting());
@@ -945,6 +966,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
   app.on('will-quit', async () => {
+  meet.clear();
     if (stopShareWatch) stopShareWatch();
     globalShortcut.unregisterAll();
     if (bridge) await bridge.stop();
