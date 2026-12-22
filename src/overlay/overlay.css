@@ -253,3 +253,7 @@ body.ghost #bar { border-bottom-color: var(--accent); }
   #answer { font-size: 15.5px; }
   #suggests { max-height: 56px; }
 }
+
+.livePace{ display:flex; align-items:center; gap:8px; padding:6px 12px; color:var(--dim); font-size:12px; -webkit-app-region:no-drag; }
+.livePace input{ flex:1; min-width:40px; accent-color:var(--accent); }
+.livePace output{ min-width:26px; color:var(--accent); font-variant-numeric:tabular-nums; }

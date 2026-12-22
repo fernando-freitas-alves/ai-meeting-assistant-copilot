@@ -44,6 +44,10 @@
     <div id="answer" class="empty">Waiting for the other person to speak…</div>
   </section>
 
+  <label class="livePace">Min. time between replies
+    <input type="range" min="0" max="60" step="1" value="0" />
+    <output>0s</output>
+  </label>
   <section id="suggests" class="hidden"></section>
 
   <footer id="foot">
@@ -54,5 +58,6 @@
 
 </div>
 <script src="overlay.js"></script>
+<script src="pace.js"></script>
 </body>
 </html>
